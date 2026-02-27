@@ -234,15 +234,20 @@ server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
 
 // Main function
 async function main() {
-  // Environment validation
+  // Environment validation - only warn in STDIO mode, exit in HTTP mode
   const validationError = validateEnv();
-  if (validationError) {
+  const httpPort = process.env.MCP_HTTP_PORT;
+  
+  if (validationError && httpPort) {
+    // HTTP mode requires valid configuration
     console.error(`❌ ${validationError}`);
     process.exit(1);
+  } else if (validationError) {
+    // STDIO mode: just log a warning but continue
+    console.error(`⚠️ ${validationError}`);
   }
 
   // Check for HTTP transport mode
-  const httpPort = process.env.MCP_HTTP_PORT;
   if (httpPort) {
     const port = parseInt(httpPort, 10);
     if (isNaN(port) || port < 1 || port > 65535) {
@@ -283,11 +288,11 @@ async function main() {
     const transport = new StdioServerTransport();
     await server.connect(transport);
     
-    // Log after connection is established
-    logMessage(server, "info", `MCP SearXNG Server v${packageVersion} connected via STDIO`);
-    logMessage(server, "info", `Log level: ${currentLogLevel}`);
-    logMessage(server, "info", `Environment: ${process.env.NODE_ENV || 'development'}`);
-    logMessage(server, "info", `SearXNG URL: ${process.env.SEARXNG_URL || 'not configured'}`);
+    // Log after connection is established - commented out to reduce notification noise
+    // logMessage(server, "info", `MCP SearXNG Server v${packageVersion} connected via STDIO`);
+    // logMessage(server, "info", `Log level: ${currentLogLevel}`);
+    // logMessage(server, "info", `Environment: ${process.env.NODE_ENV || 'development'}`);
+    // logMessage(server, "info", `SearXNG URL: ${process.env.SEARXNG_URL || 'not configured'}`);
   }
 }
 
@@ -307,4 +312,3 @@ main().catch((error) => {
   console.error("Failed to start server:", error);
   process.exit(1);
 });
-
